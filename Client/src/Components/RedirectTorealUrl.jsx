@@ -35,7 +35,7 @@ export const RedirectTorealUrl = () => {
           {hasError ? "!" : "↗"}
         </span>
         <span className="auth-kicker">{hasError ? "LINK UNAVAILABLE" : "ONE MOMENT"}</span>
-        <h1>{hasError ? "We couldn’t find that link." : "Taking you there..."}</h1>
+        <h1>{hasError ? "We couldn't find that link." : "Taking you there..."}</h1>
         <p>
           {hasError
             ? "This short link may be incorrect or no longer available."

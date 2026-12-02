@@ -1,8 +1,31 @@
-import { Link } from "react-router-dom";
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import Dashboard from "../Components/Dashboard";
 import ShortUrl from "../Components/ShortUrl";
+import { useMyContext } from "./MyContext";
 
-export const Home = () => (
-  <div className="app-shell">
+export const Home = () => {
+  const { user, isAuthLoading, authError, signOut } = useMyContext();
+  const navigate = useNavigate();
+  const [isSigningOut, setIsSigningOut] = useState(false);
+  const [signOutError, setSignOutError] = useState("");
+  const [dashboardRefreshKey, setDashboardRefreshKey] = useState(0);
+
+  const handleSignOut = async () => {
+    setIsSigningOut(true);
+    setSignOutError("");
+    try {
+      await signOut();
+      navigate("/login");
+    } catch (error) {
+      setSignOutError(error.response?.data?.message || error.message || "Unable to sign out.");
+    } finally {
+      setIsSigningOut(false);
+    }
+  };
+
+  return (
+    <div className="app-shell">
     <header className="topbar">
       <Link className="brand" to="/" aria-label="Linkdrop home">
         <span className="brand-mark" aria-hidden="true">
@@ -16,14 +39,35 @@ export const Home = () => (
 
       <nav className="topbar-nav" aria-label="Main navigation">
         <a className="nav-link" href="#how-it-works">How it works</a>
-        <Link className="nav-link" to="/login">Log in</Link>
-        <Link className="nav-cta" to="/login">
-          Get started <span aria-hidden="true">↗</span>
-        </Link>
+        {isAuthLoading ? (
+          <span className="nav-link" role="status">Checking session...</span>
+        ) : user ? (
+          <>
+            <span className="nav-link user-greeting">Hi, {user.name}</span>
+            <button
+              className="nav-logout"
+              type="button"
+              onClick={handleSignOut}
+              disabled={isSigningOut}
+            >
+              {isSigningOut ? "Signing out..." : "Sign out"}
+            </button>
+          </>
+        ) : (
+          <>
+            <Link className="nav-link" to="/login">Log in</Link>
+            <Link className="nav-cta" to="/login">
+              Get started <span aria-hidden="true">↗</span>
+            </Link>
+          </>
+        )}
       </nav>
     </header>
 
     <main>
+      {(authError || signOutError) && (
+        <p className="auth-error-banner" role="alert">{signOutError || authError}</p>
+      )}
       <section className="hero-section">
         <div className="hero-copy">
           <div className="eyebrow">
@@ -84,8 +128,15 @@ export const Home = () => (
             <p>Paste a destination URL below to get started.</p>
           </div>
         </div>
-        <ShortUrl />
+        <ShortUrl onShortened={() => setDashboardRefreshKey((key) => key + 1)} />
+        {!isAuthLoading && !user && (
+          <p className="dashboard-signin-note">
+            Sign in to save your links and see their performance. <Link to="/login">Sign in</Link>
+          </p>
+        )}
       </section>
+
+      {user && <Dashboard refreshKey={dashboardRefreshKey} />}
 
       <section className="feature-strip" id="how-it-works" aria-label="Why use Linkdrop">
         <div className="feature-item">
@@ -123,4 +174,5 @@ export const Home = () => (
       }}>Back to top ↑</a>
     </footer>
   </div>
-);
+  );
+};

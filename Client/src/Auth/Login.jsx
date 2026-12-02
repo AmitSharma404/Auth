@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Toaster, toast } from "sonner";
+import { useMyContext } from "../Pages/MyContext";
 import api from "../utils/axiosInstance";
 
 export const Login = () => {
@@ -10,6 +11,7 @@ export const Login = () => {
   const [password, setPassword] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const navigate = useNavigate();
+  const { refreshAuth } = useMyContext();
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -26,6 +28,7 @@ export const Login = () => {
       }
 
       toast.success(data.message || (isRegistering ? "Account created." : "Welcome back."));
+      await refreshAuth();
       navigate("/");
     } catch (error) {
       toast.error(
@@ -93,7 +96,7 @@ export const Login = () => {
                 <input
                   type="text"
                   name="name"
-                  placeholder="Alex Morgan"
+                  placeholder="Amit Sharma"
                   autoComplete="name"
                   value={name}
                   onChange={(event) => setName(event.target.value)}

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Toaster, toast } from "sonner";
 import api from "../utils/axiosInstance";
 
-const ShortUrl = () => {
+const ShortUrl = ({ onShortened }) => {
   const [input, setInput] = useState("");
   const [link, setLink] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -39,6 +39,7 @@ const ShortUrl = () => {
       }
 
       setLink(shortUrl);
+      onShortened?.();
       if (success) {
         toast.success("Your short link is ready.");
       } else {
