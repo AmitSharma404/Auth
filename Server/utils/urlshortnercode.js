@@ -9,7 +9,6 @@ export function generatecode(){
         let index = Math.floor(Math.random() * character.length);
         code += character[index];
     }
-
     return code;
 }
 // generatecode();

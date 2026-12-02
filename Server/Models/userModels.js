@@ -9,6 +9,11 @@ const userSchema = new mongoose.Schema({
     required: true,
     unique: true,
   },
+  role: {
+    type: String,
+    enum: ["user", "admin"],
+    default: "user",
+  },
   password: {
     type: String,
     required: true,
@@ -26,10 +31,18 @@ const userSchema = new mongoose.Schema({
     default: false,
   },
   resetOTP: {
-    type: Number,
+    type: String,
     default: "",
   },
   resetOtpExpireAt: {
+    type: Number,
+    default: 0,
+  },
+  resetOtpAttempts: {
+    type: Number,
+    default: 0,
+  },
+  resetOtpRequestedAt: {
     type: Number,
     default: 0,
   },
