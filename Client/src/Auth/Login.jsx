@@ -5,19 +5,71 @@ import { useMyContext } from "../Pages/MyContext";
 import api from "../utils/axiosInstance";
 
 export const Login = () => {
-  const [isRegistering, setIsRegistering] = useState(false);
+  const [authMode, setAuthMode] = useState("login");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [resetOtp, setResetOtp] = useState("");
+  const [newPassword, setNewPassword] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const navigate = useNavigate();
   const { refreshAuth } = useMyContext();
+  const isRegistering = authMode === "register";
+
+  const modeContent = {
+    login: ["WELCOME BACK", "Sign in to Linkdrop", "Pick up right where you left off."],
+    register: ["GET STARTED", "Create your account", "A few details and you're ready to share."],
+    forgot: ["ACCOUNT RECOVERY", "Forgot your password?", "We'll email you a one-time reset code."],
+    reset: ["ACCOUNT RECOVERY", "Choose a new password", "Enter the code from your email to continue."],
+  }[authMode];
+  const modeSwitch = {
+    login: ["New to Linkdrop?", "Create an account", "register"],
+    register: ["Already have an account?", "Sign in", "login"],
+    forgot: ["Remembered your password?", "Sign in", "login"],
+    reset: ["Need to use another email?", "Start over", "forgot"],
+  }[authMode];
+  const submitLabel = {
+    login: "Sign in →",
+    register: "Create account →",
+    forgot: "Send reset code →",
+    reset: "Update password →",
+  }[authMode];
 
   const handleSubmit = async (event) => {
     event.preventDefault();
     setIsSubmitting(true);
 
     try {
+      if (authMode === "forgot") {
+        const { data } = await api.post("/forgot-password", { email });
+        if (!data.success) {
+          toast.error(data.message || "We couldn't send a reset code.");
+          return;
+        }
+        toast.success(data.message);
+        setAuthMode("reset");
+        return;
+      }
+
+      if (authMode === "reset") {
+        const { data } = await api.post("/reset-password", {
+          email,
+          otp: resetOtp,
+          newPassword,
+        });
+        if (!data.success) {
+          toast.error(data.message || "We couldn't update your password.");
+          return;
+        }
+        toast.success(data.message);
+        await refreshAuth();
+        setAuthMode("login");
+        setPassword("");
+        setResetOtp("");
+        setNewPassword("");
+        return;
+      }
+
       const endpoint = isRegistering ? "/register" : "/login";
       const payload = isRegistering ? { name, email, password } : { email, password };
       const { data } = await api.post(endpoint, payload);
@@ -39,11 +91,12 @@ export const Login = () => {
     }
   };
 
-  const toggleMode = () => {
-    setIsRegistering((current) => !current);
+  const changeMode = (mode) => {
+    setAuthMode(mode);
     setName("");
-    setEmail("");
     setPassword("");
+    setResetOtp("");
+    setNewPassword("");
   };
 
   return (
@@ -80,13 +133,9 @@ export const Login = () => {
 
         <div className="auth-card">
           <div className="auth-card-heading">
-            <span className="auth-kicker">{isRegistering ? "GET STARTED" : "WELCOME BACK"}</span>
-            <h2>{isRegistering ? "Create your account" : "Sign in to Linkdrop"}</h2>
-            <p>
-              {isRegistering
-                ? "A few details and you're ready to share."
-                : "Pick up right where you left off."}
-            </p>
+            <span className="auth-kicker">{modeContent[0]}</span>
+            <h2>{modeContent[1]}</h2>
+            <p>{modeContent[2]}</p>
           </div>
 
           <form className="auth-form" onSubmit={handleSubmit}>
@@ -112,35 +161,79 @@ export const Login = () => {
                 placeholder="you@example.com"
                 autoComplete="email"
                 value={email}
+                readOnly={authMode === "reset"}
                 onChange={(event) => setEmail(event.target.value)}
                 required
               />
             </label>
-            <label className="auth-field">
-              <span>Password</span>
-              <input
-                type="password"
-                name="password"
-                placeholder="Enter your password"
-                autoComplete={isRegistering ? "new-password" : "current-password"}
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                required
-              />
-            </label>
+            {(authMode === "login" || isRegistering) && (
+              <label className="auth-field">
+                <span>Password</span>
+                <input
+                  type="password"
+                  name="password"
+                  placeholder="Enter your password"
+                  autoComplete={isRegistering ? "new-password" : "current-password"}
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  required
+                />
+              </label>
+            )}
+            {authMode === "login" && (
+              <button
+                className="auth-forgot-button"
+                type="button"
+                onClick={() => changeMode("forgot")}
+              >
+                Forgot password?
+              </button>
+            )}
+            {authMode === "reset" && (
+              <>
+                <label className="auth-field">
+                  <span>Six-digit reset code</span>
+                  <input
+                    type="text"
+                    name="otp"
+                    placeholder="000000"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    maxLength={6}
+                    pattern="[0-9]{6}"
+                    value={resetOtp}
+                    onChange={(event) => setResetOtp(event.target.value.replace(/\D/g, "").slice(0, 6))}
+                    required
+                  />
+                </label>
+                <label className="auth-field">
+                  <span>New password</span>
+                  <input
+                    type="password"
+                    name="newPassword"
+                    placeholder="At least 8 characters"
+                    autoComplete="new-password"
+                    minLength={8}
+                    maxLength={72}
+                    value={newPassword}
+                    onChange={(event) => setNewPassword(event.target.value)}
+                    required
+                  />
+                </label>
+              </>
+            )}
             <button className="auth-submit" type="submit" disabled={isSubmitting}>
-              {isSubmitting
-                ? "Please wait..."
-                : isRegistering
-                  ? "Create account →"
-                  : "Sign in →"}
+              {isSubmitting ? "Please wait..." : submitLabel}
             </button>
           </form>
 
           <p className="auth-switch">
-            {isRegistering ? "Already have an account?" : "New to Linkdrop?"}
-            <button type="button" onClick={toggleMode}>
-              {isRegistering ? "Sign in" : "Create an account"}
+            {modeSwitch[0]}
+            <button
+              type="button"
+              onClick={() => changeMode(modeSwitch[2])}
+            >
+              {modeSwitch[1]}
             </button>
           </p>
         </div>

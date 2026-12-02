@@ -43,6 +43,7 @@ export const Home = () => {
           <span className="nav-link" role="status">Checking session...</span>
         ) : user ? (
           <>
+            {user.role === "admin" && <Link className="nav-link" to="/admin">Admin</Link>}
             <span className="nav-link user-greeting">Hi, {user.name}</span>
             <button
               className="nav-logout"
