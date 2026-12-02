@@ -7,6 +7,8 @@ import { authRouter } from './Routes/authRoutes.js';
 import {authenticate} from './Middlewares/authenticate.js'
 connectDB();
 const PORT = process.env.PORT;
+
+
 const app = express();
 app.use(cookieParser());
 app.use(cors({credentials:true}));
