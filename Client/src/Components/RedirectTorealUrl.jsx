@@ -1,22 +1,52 @@
-
-import { useParams } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useParams } from "react-router-dom";
 import api from "../utils/axiosInstance";
-import { useEffect } from "react";
 
 export const RedirectTorealUrl = () => {
-    const {shortCode} = useParams();
-    console.log(shortCode);
+  const { shortCode } = useParams();
+  const [hasError, setHasError] = useState(false);
+
+  useEffect(() => {
+    let isActive = true;
+
     const redirect = async () => {
+      try {
         const response = await api.get(`/${shortCode}`);
-        console.log(response.data.longUrl);
-        window.location.href = response.data.longUrl;
-    }
-    useEffect(() => {
-        redirect();
-    })
-    return (
-        <div className="flex min-h-100 w-full items-center justify-center">
-            <h1 className="bg-teal-300 text-3xl text-white px-6 py-2 rounded-full font-bold">Redirecting...</h1>
-        </div>
-    )
+        if (response.data.longUrl) {
+          window.location.assign(response.data.longUrl);
+          return;
+        }
+        if (isActive) setHasError(true);
+      } catch {
+        if (isActive) setHasError(true);
+      }
+    };
+
+    redirect();
+    return () => {
+      isActive = false;
+    };
+  }, [shortCode]);
+
+  return (
+    <main className="redirect-page">
+      <div className="redirect-card">
+        <span className={`redirect-mark${hasError ? " redirect-mark-error" : ""}`} aria-hidden="true">
+          {hasError ? "!" : "↗"}
+        </span>
+        <span className="auth-kicker">{hasError ? "LINK UNAVAILABLE" : "ONE MOMENT"}</span>
+        <h1>{hasError ? "We couldn’t find that link." : "Taking you there..."}</h1>
+        <p>
+          {hasError
+            ? "This short link may be incorrect or no longer available."
+            : "Your destination is just a moment away."}
+        </p>
+        {hasError ? (
+          <Link className="not-found-cta" to="/">Back to Linkdrop <span aria-hidden="true">→</span></Link>
+        ) : (
+          <span className="redirect-loader" role="status" aria-label="Loading destination" />
+        )}
+      </div>
+    </main>
+  );
 };

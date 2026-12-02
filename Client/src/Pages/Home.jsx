@@ -1,46 +1,126 @@
-import { useEffect, useState } from "react"
-import ShortUrl from "../Components/ShortUrl"
-import {motion} from 'motion/react';
-import { Canvas } from "../Components/Canvas";
-import { ProtectedRoutes } from "../Auth/ProtectedRoute";
-export const Home = () => {
+import { Link } from "react-router-dom";
+import ShortUrl from "../Components/ShortUrl";
 
-    const [text,setText] = useState("");
-    const fullText = "Url Shortner";
+export const Home = () => (
+  <div className="app-shell">
+    <header className="topbar">
+      <Link className="brand" to="/" aria-label="Linkdrop home">
+        <span className="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M10 13.5a4.5 4.5 0 0 0 6.36 0l2.12-2.12a4.5 4.5 0 0 0-6.36-6.36L10.9 6.24" />
+            <path d="M14 10.5a4.5 4.5 0 0 0-6.36 0l-2.12 2.12a4.5 4.5 0 0 0 6.36 6.36l1.22-1.22" />
+          </svg>
+        </span>
+        <span>linkdrop</span>
+      </Link>
 
-    useEffect(() => {
-      let index = 0;
-      const interval = setInterval(() => {
-          setText(fullText.substring(0,index))
-          index++;
+      <nav className="topbar-nav" aria-label="Main navigation">
+        <a className="nav-link" href="#how-it-works">How it works</a>
+        <Link className="nav-link" to="/login">Log in</Link>
+        <Link className="nav-cta" to="/login">
+          Get started <span aria-hidden="true">↗</span>
+        </Link>
+      </nav>
+    </header>
 
-          if(index > fullText.length){
-            clearInterval(interval);
-          }
-      }, 200);
-      return () =>  clearInterval(interval)
-    },[])
+    <main>
+      <section className="hero-section">
+        <div className="hero-copy">
+          <div className="eyebrow">
+            <span className="eyebrow-dot" />
+            A better way to share
+          </div>
+          <h1>
+            Big links.
+            <br />
+            <span>Small footprint.</span>
+          </h1>
+          <p className="hero-description">
+            Turn long, messy URLs into clean links people actually want to click.
+            Simple to make, effortless to share.
+          </p>
+        </div>
 
-    return (
-        <ProtectedRoutes>
-          <div className="flex justify-center items-center flex-col space-y-6  bg-stone-200 relative">
-          <div className="flex items-center flex-col gap-4  min-h-screen px-20 justify-center z-10">
-            <motion.div 
-            initial={{opacity:0,x:-100,}}
-            whileHover={{scale:1.05,y:-30,boxShadow:"10px red"}}
-            whileTap={{scale:1.07,y:-10}}
-            animate={{opacity:1,x:0}}
-            transition={{duration:0.3,ease:"linear",type:'spring'}}
-            className="neumorphism px-4 py-1 rounded-[40px] squircle">
-            <h1
-            className="font-extrabold text-4xl sm:text-6xl text-transparent bg-clip-text bg-linear-to-r/decreasing from-indigo-500 to-green-500">Url Shortner</h1>
-          </motion.div>
+        <aside className="link-preview" aria-label="Example of a shortened link">
+          <div className="preview-heading">
             <div>
-              <ShortUrl/>
-              <Canvas/>
+              <span className="preview-label">LINK PREVIEW</span>
+              <h2>Shorter looks good on you.</h2>
+            </div>
+            <span className="preview-icon" aria-hidden="true">↗</span>
+          </div>
+          <div className="preview-flow">
+            <div className="preview-url">
+              <span className="preview-url-icon" aria-hidden="true">↗</span>
+              <div>
+                <span>YOUR ORIGINAL LINK</span>
+                <strong>example.com/a-really-long-link</strong>
+              </div>
+            </div>
+            <div className="preview-connector" aria-hidden="true">
+              <span />
+            </div>
+            <div className="preview-url preview-url-short">
+              <span className="preview-url-icon" aria-hidden="true">⌁</span>
+              <div>
+                <span>READY TO SHARE</span>
+                <strong>linkdrop / your-link</strong>
+              </div>
+              <span className="preview-check" aria-label="Ready">✓</span>
             </div>
           </div>
-         </div> 
-        </ProtectedRoutes>
-    )
-}
+          <div className="preview-footer">
+            <span className="live-dot" />
+            Clean links, in a couple of clicks
+          </div>
+        </aside>
+      </section>
+
+      <section className="shortener-section" aria-labelledby="shortener-heading">
+        <div className="shortener-intro">
+          <div className="section-icon" aria-hidden="true">↘</div>
+          <div>
+            <h2 id="shortener-heading">Make your link shorter</h2>
+            <p>Paste a destination URL below to get started.</p>
+          </div>
+        </div>
+        <ShortUrl />
+      </section>
+
+      <section className="feature-strip" id="how-it-works" aria-label="Why use Linkdrop">
+        <div className="feature-item">
+          <span className="feature-icon" aria-hidden="true">✦</span>
+          <div>
+            <h3>Easy to remember</h3>
+            <p>Neat, share-ready links without the clutter.</p>
+          </div>
+        </div>
+        <span className="feature-divider" aria-hidden="true" />
+        <div className="feature-item">
+          <span className="feature-icon feature-icon-green" aria-hidden="true">✓</span>
+          <div>
+            <h3>Ready in seconds</h3>
+            <p>Paste your URL, shorten it, and you’re done.</p>
+          </div>
+        </div>
+        <span className="feature-divider" aria-hidden="true" />
+        <div className="feature-item">
+          <span className="feature-icon feature-icon-purple" aria-hidden="true">↗</span>
+          <div>
+            <h3>Made for sharing</h3>
+            <p>Copy your new link and share it anywhere.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer className="site-footer">
+      <Link className="footer-brand" to="/">linkdrop</Link>
+      <span>Short links. Less noise.</span>
+      <a href="#top" onClick={(event) => {
+        event.preventDefault();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }}>Back to top ↑</a>
+    </footer>
+  </div>
+);

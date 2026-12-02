@@ -1,59 +1,130 @@
-import { useState } from 'react'
-import api from '../utils/axiosInstance';
+import { useState } from "react";
+import { Toaster, toast } from "sonner";
+import api from "../utils/axiosInstance";
 
 const ShortUrl = () => {
+  const [input, setInput] = useState("");
+  const [link, setLink] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-    const [input,setInput] = useState('');
-    const [link,setLink] = useState('');
-    const [warning,setWarning] = useState('');
+  const sendUrl = async (event) => {
+    event.preventDefault();
+    const trimmedInput = input.trim();
 
-    const handleChange = (e) => {
-        setInput(e.target.value);
+    if (!trimmedInput) {
+      toast.error("Enter a URL to get started.");
+      return;
     }
 
-    const sendUrl = async () => {
-        const response = await api.post('/',{
-            longUrl:input
-        })
-        // setInput('');
-        // console.log(response.data);
-        setLink(response.data.shortUrl);
-        setWarning(response.data.message);
+    let destination;
+    try {
+      destination = new URL(trimmedInput);
+    } catch {
+      toast.error("That doesn't look like a valid URL. Include https:// or http://.");
+      return;
     }
 
-    const copyLink = async () => {
-        await navigator.clipboard.writeText(link);
-        await navigator.clipboard.readText();
+    if (!["http:", "https:"].includes(destination.protocol)) {
+      toast.error("Only web links using http:// or https:// can be shortened.");
+      return;
     }
+
+    setIsSubmitting(true);
+    try {
+      const response = await api.post("/", { longUrl: trimmedInput });
+      const { shortUrl, message, success } = response.data;
+
+      if (!shortUrl) {
+        throw new Error(message || "We couldn't create your short link. Please try again.");
+      }
+
+      setLink(shortUrl);
+      if (success) {
+        toast.success("Your short link is ready.");
+      } else {
+        toast(message || "This link already has a short URL.");
+      }
+    } catch (error) {
+      const message =
+        error.response?.data?.message ||
+        error.message ||
+        "Something went wrong while shortening your link.";
+      toast.error(message);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(link);
+      toast.success("Link copied to clipboard.");
+    } catch {
+      toast.error("Couldn't copy the link. You can select and copy it instead.");
+    }
+  };
 
   return (
-    <div className='flex flex-col space-y-12 items-center justify-center z-10'>
-        <div>
-            <input type="text" className='h-16 sm:w-120 md:w-220 text-xl rounded-[90px] squircle outline-none px-4 py-1 font-semibold shadow-[6px_6px_10px_hsla(0,50%,10%,0.1),-6px_-6px_10px_hsla(100,100%,100%,0.8)] focus:neumorphism' placeholder='Enter your link to short' 
-            onChange={handleChange} value={input} required />
-        </div>
-        <div>
-            <button 
-            onClick={sendUrl}
-            className='px-9 py-3 tracking-wider text-2xl font-bold  active:bg-neutral-950/10 cursor-pointer text-black rounded-[50px] shadow-[6px_6px_10px_hsla(0,50%,10%,0.2),-6px_-6px_10px_hsla(100,100%,100%,0.8)]
-            hover:neumorphism squircle'>
-                Short
-            </button>
-        </div>
-        {!link ? <></> : <div className='flex flex-col items-center gap-4 justify-center'>
-            <a className='neumorphism px-10 py-1 text-lg rounded-md text-sky-500 underline underline-offset-4 font-semibold' href={link}>{link}</a>
-            <button 
-            onClick={copyLink}
-            className='px-6 py-1 tracking-wider rounded-lg text-lg font-semibold 0 active:bg-neutral-950/10 cursor-pointer neumorphism'>
-                copy
-            </button> <br />
-            <div className={`${warning === 'Your short url is created' ? 'bg-linear-to-b from-green-400 to-green-600':'bg-linear-to-b from-red-400 to-red-600'} rounded-md px-10 py-2 text-white bottom-10 absolute newtoast shadow-md`}>
-                <p className='text-lg font-semibold'>{warning}</p>
-            </div>
-            
-        </div>}
-    </div>
-  )
-}
+    <div className="shortener-widget">
+      <Toaster position="top-right" theme="dark" richColors />
+      <form className="shortener-form" onSubmit={sendUrl}>
+        <label className="url-input-wrap">
+          <span className="url-input-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M10 13.5a4.5 4.5 0 0 0 6.36 0l2.12-2.12a4.5 4.5 0 0 0-6.36-6.36L10.9 6.24" />
+              <path d="M14 10.5a4.5 4.5 0 0 0-6.36 0l-2.12 2.12a4.5 4.5 0 0 0 6.36 6.36l1.22-1.22" />
+            </svg>
+          </span>
+          <input
+            type="url"
+            name="longUrl"
+            placeholder="https://your-very-long-link.com/..."
+            aria-label="URL to shorten"
+            autoComplete="url"
+            value={input}
+            onChange={(event) => setInput(event.target.value)}
+            required
+          />
+          <span className="input-hint">https://</span>
+        </label>
+        <button className="shorten-button" type="submit" disabled={isSubmitting}>
+          {isSubmitting ? (
+            <>
+              <span className="button-spinner" aria-hidden="true" />
+              Creating link
+            </>
+          ) : (
+            <>
+              Shorten link <span aria-hidden="true">→</span>
+            </>
+          )}
+        </button>
+      </form>
 
-export default ShortUrl
+      <p className="privacy-note">
+        <span aria-hidden="true">✦</span> Your original URL stays exactly where it is.
+      </p>
+
+      {link && (
+        <div className="short-link-result" aria-live="polite">
+          <div className="result-copy">
+            <span className="result-check" aria-hidden="true">✓</span>
+            <div className="result-details">
+              <span className="result-label">YOUR SHORT LINK</span>
+              <a href={link} target="_blank" rel="noreferrer">{link}</a>
+            </div>
+          </div>
+          <button className="copy-button" type="button" onClick={copyLink}>
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <rect x="8" y="8" width="12" height="12" rx="2" />
+              <path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3" />
+            </svg>
+            Copy link
+          </button>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default ShortUrl;
